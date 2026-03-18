@@ -29,6 +29,7 @@ import {
   type EmpresaCategory,
 } from "@/lib/onboarding-data";
 import { colors, alpha } from "@/lib/theme";
+import { Navbar } from "@/components/navbar";
 
 const iconMap: Record<string, LucideIcon> = {
   "shield-alert": ShieldAlert,
@@ -75,8 +76,10 @@ export default function EmpresaHomePage() {
   const [password, setPassword] = useState("");
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-8">
-      <div className="w-full max-w-2xl">
+    <>
+    <Navbar />
+    <div className="pt-14">
+      <div className="w-full max-w-2xl mx-auto px-6 py-8">
         {/* Header */}
         <div className="mb-8">
           <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
@@ -299,5 +302,6 @@ export default function EmpresaHomePage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

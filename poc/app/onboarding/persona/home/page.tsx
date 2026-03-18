@@ -17,6 +17,7 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { personaQuestions, decodeState } from "@/lib/onboarding-data";
 import { colors, alpha, statusColor } from "@/lib/theme";
+import { Navbar } from "@/components/navbar";
 
 const iconMap: Record<string, LucideIcon> = {
   car: Car,
@@ -60,6 +61,9 @@ export default function PersonaHomePage() {
   );
 
   return (
+    <>
+    <Navbar />
+    <div className="pt-14">
     <div
       className={cn(
         "w-full max-w-[900px] mx-auto px-6 py-8 transition-all duration-700",
@@ -376,5 +380,7 @@ export default function PersonaHomePage() {
         </button>
       </div>
     </div>
+    </div>
+    </>
   );
 }
