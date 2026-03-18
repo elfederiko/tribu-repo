@@ -8,12 +8,9 @@ export default function OnboardingLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className="min-h-screen flex flex-col"
-      style={{ backgroundColor: colors.bg }}
-    >
+    <div className="relative min-h-screen flex flex-col overflow-hidden">
       {/* ── Header — logo only, no nav ── */}
-      <header className="px-6 py-4">
+      <header className="relative z-20 px-6 py-4">
         <Link href="/onboarding/email" className="inline-flex items-center gap-2.5">
           <div
             className="flex h-8 w-8 items-center justify-center rounded-xl"
@@ -45,8 +42,8 @@ export default function OnboardingLayout({
         </Link>
       </header>
 
-      {/* ── Content — centered ── */}
-      <main className="flex-1 flex items-center justify-center px-4">
+      {/* ── Content ── */}
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4">
         {children}
       </main>
     </div>
