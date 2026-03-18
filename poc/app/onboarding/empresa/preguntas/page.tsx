@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ShieldAlert,
@@ -16,6 +16,7 @@ import {
   Package,
   Truck,
   ArrowLeft,
+  ArrowRight,
   Check,
   X,
   Users,
@@ -30,7 +31,7 @@ import {
   type EmpresaCategory,
   type EmpresaQuestion,
 } from "@/lib/onboarding-data";
-import { colors, alpha } from "@/lib/theme";
+import { colors, alpha, gradients, shadows } from "@/lib/theme";
 
 const iconMap: Record<string, LucideIcon> = {
   "shield-alert": ShieldAlert,
@@ -52,6 +53,70 @@ const categoryIconMap: Record<EmpresaCategory, LucideIcon> = {
   empleados: Users,
   activos: Package,
 };
+
+/** Category-based background atmospheres */
+function getCategoryAtmosphereStyle(category: EmpresaCategory): React.CSSProperties {
+  switch (category) {
+    case "negocio":
+      // Shield/building pattern — scattered diamond shapes
+      return {
+        backgroundImage: `
+          radial-gradient(ellipse 10px 12px at 20% 20%, ${alpha(colors.accent, 0.02)} 50%, transparent 50%),
+          radial-gradient(ellipse 10px 12px at 70% 30%, ${alpha(colors.accent, 0.02)} 50%, transparent 50%),
+          radial-gradient(ellipse 10px 12px at 40% 60%, ${alpha(colors.accent, 0.02)} 50%, transparent 50%),
+          radial-gradient(ellipse 10px 12px at 85% 70%, ${alpha(colors.accent, 0.02)} 50%, transparent 50%),
+          radial-gradient(ellipse 10px 12px at 10% 85%, ${alpha(colors.accent, 0.02)} 50%, transparent 50%),
+          radial-gradient(ellipse 10px 12px at 60% 90%, ${alpha(colors.accent, 0.02)} 50%, transparent 50%)
+        `,
+      };
+    case "empleados":
+      // People/group patterns — small circles in clusters
+      return {
+        backgroundImage: `
+          radial-gradient(circle 4px at 25% 30%, ${alpha(colors.accent, 0.025)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 28% 32%, ${alpha(colors.accent, 0.02)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 22% 31%, ${alpha(colors.accent, 0.02)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 70% 25%, ${alpha(colors.accent, 0.025)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 73% 27%, ${alpha(colors.accent, 0.02)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 67% 26%, ${alpha(colors.accent, 0.02)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 45% 70%, ${alpha(colors.accent, 0.025)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 48% 72%, ${alpha(colors.accent, 0.02)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 42% 71%, ${alpha(colors.accent, 0.02)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 80% 80%, ${alpha(colors.accent, 0.025)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 83% 82%, ${alpha(colors.accent, 0.02)} 100%, transparent 100%),
+          radial-gradient(circle 4px at 77% 81%, ${alpha(colors.accent, 0.02)} 100%, transparent 100%)
+        `,
+      };
+    case "activos":
+      // Gear/cog patterns — concentric circles with gaps
+      return {
+        backgroundImage: `
+          radial-gradient(circle at 30% 35%, transparent 14px, ${alpha(colors.accent, 0.02)} 15px, transparent 17px),
+          radial-gradient(circle at 30% 35%, transparent 24px, ${alpha(colors.accent, 0.015)} 25px, transparent 27px),
+          radial-gradient(circle at 75% 65%, transparent 14px, ${alpha(colors.accent, 0.02)} 15px, transparent 17px),
+          radial-gradient(circle at 75% 65%, transparent 24px, ${alpha(colors.accent, 0.015)} 25px, transparent 27px),
+          radial-gradient(circle at 55% 20%, transparent 10px, ${alpha(colors.accent, 0.018)} 11px, transparent 13px),
+          radial-gradient(circle at 20% 75%, transparent 10px, ${alpha(colors.accent, 0.018)} 11px, transparent 13px)
+        `,
+      };
+    default:
+      return {};
+  }
+}
+
+/** Icon gradient per category */
+function getCategoryIconGradient(category: EmpresaCategory): string {
+  switch (category) {
+    case "negocio":
+      return `linear-gradient(135deg, ${alpha(colors.primary, 0.1)} 0%, ${alpha(colors.accent, 0.12)} 100%)`;
+    case "empleados":
+      return `linear-gradient(135deg, ${alpha(colors.cta, 0.12)} 0%, ${alpha(colors.accent, 0.1)} 100%)`;
+    case "activos":
+      return `linear-gradient(135deg, ${alpha(colors.accent, 0.12)} 0%, ${alpha(colors.cta, 0.1)} 100%)`;
+    default:
+      return `linear-gradient(135deg, ${alpha(colors.accent, 0.1)} 0%, ${alpha(colors.cta, 0.1)} 100%)`;
+  }
+}
 
 interface FlatQuestion {
   question: EmpresaQuestion;
@@ -85,6 +150,9 @@ export default function EmpresaPreguntasPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [showingCategoryIntro, setShowingCategoryIntro] = useState(true);
+  const [animKey, setAnimKey] = useState(0);
+  const [bgOpacity, setBgOpacity] = useState(1);
+  const prevCategory = useRef<EmpresaCategory | null>(null);
 
   const total = flatQuestions.length;
   const current = flatQuestions[currentIndex];
@@ -94,6 +162,23 @@ export default function EmpresaPreguntasPage() {
 
   const Icon = iconMap[current.question.icon] || ShieldAlert;
   const CategoryIcon = categoryIconMap[current.category];
+  const iconGradient = getCategoryIconGradient(current.category);
+
+  // Trigger background transition when category changes
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  useEffect(() => {
+    if (prevCategory.current !== null && prevCategory.current !== current.category) {
+      setBgOpacity(0);
+      const timer = setTimeout(() => setBgOpacity(1), 50);
+      return () => clearTimeout(timer);
+    }
+    prevCategory.current = current.category;
+  }, [current.category]);
+
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  useEffect(() => {
+    prevCategory.current = current.category;
+  }, [current.category]);
 
   function handleAnswer(value: boolean) {
     const next = { ...answers, [current.question.id]: value };
@@ -101,13 +186,12 @@ export default function EmpresaPreguntasPage() {
 
     if (currentIndex < total - 1) {
       const nextIdx = currentIndex + 1;
+      setAnimKey((k) => k + 1);
       setCurrentIndex(nextIdx);
-      // If next question starts a new category, show intro
       if (flatQuestions[nextIdx].isFirstInCategory) {
         setShowingCategoryIntro(true);
       }
     } else {
-      // Done — navigate to riesgos
       const nextState = encodeState({
         ...state,
         empresaAnswers: next,
@@ -118,7 +202,7 @@ export default function EmpresaPreguntasPage() {
 
   function handleBack() {
     if (showingCategoryIntro && currentIndex > 0) {
-      // Go back to previous question (last of previous category)
+      setAnimKey((k) => k + 1);
       setCurrentIndex(currentIndex - 1);
       setShowingCategoryIntro(false);
       return;
@@ -129,8 +213,8 @@ export default function EmpresaPreguntasPage() {
 
     if (currentIndex > 0) {
       const prevIdx = currentIndex - 1;
+      setAnimKey((k) => k + 1);
       setCurrentIndex(prevIdx);
-      // If current question is first in category, going back means previous category's last question
       if (current.isFirstInCategory) {
         setShowingCategoryIntro(false);
       }
@@ -138,97 +222,121 @@ export default function EmpresaPreguntasPage() {
   }
 
   function handleCategoryIntroContinue() {
+    setAnimKey((k) => k + 1);
     setShowingCategoryIntro(false);
   }
 
-  // Category intro screen
+  // Category intro screen — full chapter break
   if (showingCategoryIntro && current.isFirstInCategory) {
     return (
-      <div className="w-full max-w-lg mx-auto">
-        {/* Progress bar */}
-        <div className="mb-8">
-          <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-500 ease-out"
-              style={{
-                width: `${progress}%`,
-                backgroundColor: colors.cta,
-              }}
-            />
-          </div>
-          <div className="flex items-center justify-between mt-3">
-            <p className="text-xs text-muted-foreground">
-              Paso 3 de 7 — Tu negocio
-            </p>
-            <p className="text-xs text-muted-foreground font-medium">
-              {currentIndex + 1}/{total}
-            </p>
-          </div>
-        </div>
-
+      <div className="relative w-full min-h-[80vh] flex flex-col items-center justify-center px-4">
+        {/* Atmospheric background */}
         <div
-          key={`intro-${current.category}`}
-          className="rounded-2xl border bg-card p-8 shadow-sm"
+          key={`bg-${current.category}`}
+          className="fixed inset-0 pointer-events-none"
           style={{
-            borderColor: alpha(colors.border, 0.6),
-            animation: "fadeSlideIn 0.35s ease-out both",
+            ...getCategoryAtmosphereStyle(current.category),
+            opacity: bgOpacity,
+            transition: "opacity 500ms ease-in-out",
           }}
-        >
-          <div className="flex flex-col items-center text-center mt-8">
-            {/* Icon area with layered circles + decorative ring */}
-            <div className="relative flex items-center justify-center mb-6">
+        />
+
+        <div className="w-full max-w-lg mx-auto relative z-10">
+          {/* Progress bar */}
+          <div className="mb-8">
+            <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
               <div
-                className="absolute h-32 w-32 rounded-full"
+                className="h-full rounded-full transition-all duration-500 ease-out"
                 style={{
-                  border: `1.5px dashed ${alpha(colors.accent, 0.12)}`,
+                  width: `${progress}%`,
+                  backgroundColor: colors.cta,
                 }}
               />
-              <div
-                className="absolute h-28 w-28 rounded-full"
-                style={{ backgroundColor: alpha(colors.accent, 0.05) }}
-              />
-              <div
-                className="flex h-24 w-24 items-center justify-center rounded-full"
-                style={{ backgroundColor: alpha(colors.accent, 0.1) }}
-              >
-                <CategoryIcon
-                  className="h-11 w-11"
-                  style={{ color: colors.accent }}
-                  strokeWidth={1.5}
-                />
-              </div>
             </div>
+            <div className="flex items-center justify-between mt-3">
+              <p className="text-xs text-muted-foreground">
+                Paso 3 de 7 — Tu negocio
+              </p>
+              <p className="text-xs text-muted-foreground font-medium">
+                {currentIndex + 1}/{total}
+              </p>
+            </div>
+          </div>
 
-            <h1
-              className="text-2xl font-bold mb-6"
-              style={{ color: colors.text }}
-            >
-              {categoryLabels[current.category].intro}
-            </h1>
+          <div
+            key={`intro-${current.category}-${animKey}`}
+            className="rounded-2xl border bg-card p-10"
+            style={{
+              borderColor: alpha(colors.border, 0.6),
+              boxShadow: shadows.card,
+              animation: "fadeSlideIn 0.4s ease-out both",
+            }}
+          >
+            <div className="flex flex-col items-center text-center py-8">
+              {/* Large category icon with gradient + outer glow */}
+              <div className="relative flex items-center justify-center mb-8">
+                {/* Outer glow */}
+                <div
+                  className="absolute h-28 w-28 rounded-full"
+                  style={{
+                    background: iconGradient,
+                    filter: "blur(16px)",
+                  }}
+                />
+                {/* Icon circle */}
+                <div
+                  className="relative flex h-24 w-24 items-center justify-center rounded-full"
+                  style={{
+                    background: iconGradient,
+                  }}
+                >
+                  <CategoryIcon
+                    className="h-12 w-12"
+                    style={{ color: colors.accent }}
+                    strokeWidth={1.5}
+                  />
+                </div>
+              </div>
 
-            <button
-              onClick={handleCategoryIntroContinue}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-xl px-8 py-3.5 text-sm font-semibold transition-all",
-                "hover:shadow-lg hover:shadow-cta/20"
-              )}
-              style={{
-                backgroundColor: colors.cta,
-                color: colors.primary,
-              }}
-            >
-              Continuar
-            </button>
-
-            {currentIndex > 0 && (
-              <button
-                onClick={handleBack}
-                className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              <h1
+                className="text-2xl font-bold mb-8"
+                style={{ color: colors.text }}
               >
-                <ArrowLeft className="h-4 w-4" />
-                Pregunta anterior
+                {categoryLabels[current.category].intro}
+              </h1>
+
+              <button
+                onClick={handleCategoryIntroContinue}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-xl px-8 py-4 text-sm font-semibold transition-all duration-200",
+                  "hover:shadow-lg"
+                )}
+                style={{
+                  backgroundColor: colors.cta,
+                  color: colors.primary,
+                  boxShadow: shadows.cta,
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "translateY(-1px)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "translateY(0)";
+                }}
+              >
+                Continuar
+                <ArrowRight className="h-4 w-4" />
               </button>
-            )}
+
+              {currentIndex > 0 && (
+                <button
+                  onClick={handleBack}
+                  className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Pregunta anterior
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -250,127 +358,152 @@ export default function EmpresaPreguntasPage() {
 
   // Question screen
   return (
-    <div className="w-full max-w-lg mx-auto">
-      {/* Progress bar */}
-      <div className="mb-8">
-        <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all duration-500 ease-out"
-            style={{
-              width: `${progress}%`,
-              backgroundColor: colors.cta,
-            }}
-          />
-        </div>
-        <div className="flex items-center justify-between mt-3">
-          <p className="text-xs text-muted-foreground">
-            Paso 3 de 7 — Tu negocio
-          </p>
-          <p className="text-xs text-muted-foreground font-medium">
-            {currentIndex + 1}/{total}
-          </p>
-        </div>
-      </div>
-
-      {/* Card container */}
+    <div className="relative w-full min-h-[80vh] flex flex-col items-center justify-center px-4">
+      {/* Atmospheric background */}
       <div
-        key={current.question.id}
-        className="rounded-2xl border bg-card p-8 shadow-sm"
+        key={`bg-${current.category}`}
+        className="fixed inset-0 pointer-events-none"
         style={{
-          borderColor: alpha(colors.border, 0.6),
-          animation: "fadeSlideIn 0.35s ease-out both",
+          ...getCategoryAtmosphereStyle(current.category),
+          opacity: bgOpacity,
+          transition: "opacity 500ms ease-in-out",
         }}
-      >
-        {/* Gradient background card behind question */}
+      />
+
+      <div className="w-full max-w-lg mx-auto relative z-10">
+        {/* Progress bar */}
+        <div className="mb-8">
+          <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-500 ease-out"
+              style={{
+                width: `${progress}%`,
+                backgroundColor: colors.cta,
+              }}
+            />
+          </div>
+          <div className="flex items-center justify-between mt-3">
+            <p className="text-xs text-muted-foreground">
+              Paso 3 de 7 — Tu negocio
+            </p>
+            <p className="text-xs text-muted-foreground font-medium">
+              {currentIndex + 1}/{total}
+            </p>
+          </div>
+        </div>
+
+        {/* Card container */}
         <div
-          className="rounded-3xl p-6 mb-6 flex flex-col items-center"
+          key={`card-${animKey}`}
+          className="rounded-2xl border bg-card p-8"
           style={{
-            background: `linear-gradient(135deg, ${alpha(colors.accent, 0.04)} 0%, ${alpha(colors.cta, 0.06)} 100%)`,
+            borderColor: alpha(colors.border, 0.6),
+            boxShadow: shadows.card,
+            animation: "fadeSlideIn 0.4s ease-out both",
           }}
         >
-          {/* Icon area with layered circles + decorative ring */}
-          <div className="relative flex items-center justify-center mb-4">
-            <div
-              className="absolute h-32 w-32 rounded-full"
-              style={{
-                border: `1.5px dashed ${alpha(colors.accent, 0.12)}`,
-              }}
-            />
-            <div
-              className="absolute h-28 w-28 rounded-full"
-              style={{ backgroundColor: alpha(colors.accent, 0.05) }}
-            />
-            <div
-              className="flex h-24 w-24 items-center justify-center rounded-full"
-              style={{ backgroundColor: alpha(colors.accent, 0.1) }}
-            >
-              <Icon
-                className="h-11 w-11"
-                style={{ color: colors.accent }}
-                strokeWidth={1.5}
+          {/* Icon */}
+          <div className="flex flex-col items-center mb-6">
+            <div className="relative flex items-center justify-center">
+              {/* Outer glow */}
+              <div
+                className="absolute h-24 w-24 rounded-full"
+                style={{
+                  background: iconGradient,
+                  filter: "blur(12px)",
+                }}
               />
+              {/* Icon circle */}
+              <div
+                className="relative flex h-20 w-20 items-center justify-center rounded-full"
+                style={{
+                  background: iconGradient,
+                }}
+              >
+                <Icon
+                  className="h-10 w-10"
+                  style={{ color: colors.accent }}
+                  strokeWidth={1.5}
+                />
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Question text */}
-        <div className="flex flex-col items-center text-center">
-          <h1
-            className="text-2xl font-bold mb-2"
-            style={{ color: colors.text }}
-          >
-            {current.question.question}
-          </h1>
-          <p className="text-sm text-muted-foreground mb-10">
-            {current.question.subtitle}
-          </p>
+          {/* Question text */}
+          <div className="flex flex-col items-center text-center">
+            <h1
+              className="text-2xl font-bold mb-2"
+              style={{ color: colors.text }}
+            >
+              {current.question.question}
+            </h1>
+            <p className="text-sm text-muted-foreground mb-10">
+              {current.question.subtitle}
+            </p>
 
-          {/* Answer buttons */}
-          <div className="flex gap-4 w-full">
-            <button
-              onClick={() => handleAnswer(true)}
-              className={cn(
-                "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
-                "hover:shadow-md"
-              )}
-              style={{
-                borderColor: alpha(colors.safe, 0.3),
-                color: colors.text,
-              }}
-            >
-              <Check className="h-4 w-4" style={{ color: colors.safe }} />
-              Sí, tengo
-            </button>
-            <button
-              onClick={() => handleAnswer(false)}
-              className={cn(
-                "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
-                "hover:shadow-md"
-              )}
-              style={{
-                borderColor: alpha(colors.border, 0.6),
-                color: colors.text,
-              }}
-            >
-              <X className="h-4 w-4 text-muted-foreground" />
-              No tengo
-            </button>
+            {/* Answer buttons */}
+            <div className="flex gap-4 w-full">
+              <button
+                onClick={() => handleAnswer(true)}
+                className={cn(
+                  "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-8 py-4 text-sm font-semibold transition-all duration-200",
+                  "hover:shadow-md"
+                )}
+                style={{
+                  borderColor: alpha(colors.safe, 0.3),
+                  color: colors.text,
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = colors.safe;
+                  e.currentTarget.style.backgroundColor = alpha(colors.safe, 0.05);
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = alpha(colors.safe, 0.3);
+                  e.currentTarget.style.backgroundColor = "transparent";
+                }}
+              >
+                <Check className="h-4 w-4" style={{ color: colors.safe }} />
+                Sí, tengo
+              </button>
+              <button
+                onClick={() => handleAnswer(false)}
+                className={cn(
+                  "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-8 py-4 text-sm font-semibold transition-all duration-200",
+                  "hover:shadow-md"
+                )}
+                style={{
+                  borderColor: alpha(colors.border, 0.6),
+                  color: colors.text,
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = alpha(colors.risk, 0.3);
+                  e.currentTarget.style.backgroundColor = alpha(colors.risk, 0.05);
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = alpha(colors.border, 0.6);
+                  e.currentTarget.style.backgroundColor = "transparent";
+                }}
+              >
+                <X className="h-4 w-4 text-muted-foreground" />
+                No tengo
+              </button>
+            </div>
+
+            {/* Back button */}
+            {currentIndex > 0 && (
+              <button
+                onClick={handleBack}
+                className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Pregunta anterior
+              </button>
+            )}
           </div>
-
-          {/* Back button */}
-          {currentIndex > 0 && (
-            <button
-              onClick={handleBack}
-              className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Pregunta anterior
-            </button>
-          )}
         </div>
       </div>
 
-      {/* Transition keyframes */}
+      {/* Keyframes */}
       <style jsx>{`
         @keyframes fadeSlideIn {
           from {
