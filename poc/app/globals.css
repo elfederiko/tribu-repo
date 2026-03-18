@@ -1,0 +1,96 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+@import "tailwindcss";
+
+@theme {
+  /* ── Core palette — Insurtech purple + teal ── */
+  --color-background: #FFFFFF;
+  --color-foreground: #30007F;
+  --color-card: #ffffff;
+  --color-card-foreground: #30007F;
+
+  /* Deep purple primary */
+  --color-primary: #30007F;
+  --color-primary-foreground: #ffffff;
+
+  /* Light purple secondary */
+  --color-secondary: #F0EEFF;
+  --color-secondary-foreground: #30007F;
+
+  /* Muted tones */
+  --color-muted: #F7F6FC;
+  --color-muted-foreground: #555A8F;
+
+  /* Purple accent */
+  --color-accent: #605ED5;
+  --color-accent-foreground: #ffffff;
+
+  /* Teal CTA */
+  --color-cta: #66DDCB;
+  --color-cta-foreground: #30007F;
+
+  /* Destructive */
+  --color-destructive: #555A8F;
+  --color-destructive-foreground: #ffffff;
+
+  /* Border */
+  --color-border: #EBEBEB;
+  --color-ring: #605ED5;
+
+  /* Sidebar */
+  --color-sidebar: #30007F;
+  --color-sidebar-foreground: #F7F6FC;
+  --color-sidebar-muted: #3D1A8F;
+  --color-sidebar-accent: #605ED5;
+
+  /* Semantic */
+  --color-warning: #3D1A8F;
+  --color-warning-foreground: #ffffff;
+  --color-risk: #555A8F;
+  --color-safe: #605ED5;
+
+  /* Radius */
+  --radius-lg: 0.75rem;
+  --radius-md: 0.5rem;
+  --radius-sm: 0.25rem;
+
+  /* Font */
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+}
+
+/* Subtle grain texture on background */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.018;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-sidebar-accent);
+}
+
+/* Selection color */
+::selection {
+  background-color: var(--color-secondary);
+  color: var(--color-primary);
+}
