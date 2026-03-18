@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(echo \"exit: $?\")",
+      "Bash(git init:*)",
+      "Bash(git branch:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(gh repo:*)",
+      "Bash(npm run:*)",
+      "Bash(chmod:*)",
+      "Bash(lsof -ti:3000)",
+      "Bash(xargs kill:*)",
+      "Bash(npx tsc:*)",
+      "Bash(git -C /Users/elfederiko/Carldish/tribu-repo add poc/lib/onboarding-data.ts)",
+      "Bash(git -C:*)",
+      "Bash(curl:*)",
+      "Bash(lsof -ti:3000 -s TCP:LISTEN)"
+    ]
+  }
+}

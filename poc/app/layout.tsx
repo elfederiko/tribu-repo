@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Navbar } from "@/components/navbar";
-import { AIChat } from "@/components/ai-chat";
 
 export const metadata: Metadata = {
   title: "Tribu — Seguros Inteligentes",
@@ -16,11 +14,7 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className="antialiased">
-        <Navbar />
-        <main className="pt-14 min-h-screen">
-          {children}
-        </main>
-        <AIChat />
+        {children}
       </body>
     </html>
   );
