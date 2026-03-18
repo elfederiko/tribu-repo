@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Baby,
@@ -31,6 +32,8 @@ const iconMap: Record<string, LucideIcon> = {
   plane: Plane,
 };
 
+type Phase = "calculating" | "revealed";
+
 export default function PersonaRiesgosPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -49,8 +52,171 @@ export default function PersonaRiesgosPage() {
 
   const encoded = searchParams.get("s") || "";
 
+  // Animation state
+  const [phase, setPhase] = useState<Phase>(allCovered ? "revealed" : "calculating");
+  const [progress, setProgress] = useState(0);
+  const [displayAmount, setDisplayAmount] = useState(0);
+  const [revealedCards, setRevealedCards] = useState(0);
+  const [fadeOut, setFadeOut] = useState(false);
+  const [fadeIn, setFadeIn] = useState(false);
+  const [showSubtext, setShowSubtext] = useState(false);
+  const progressRef = useRef<number | null>(null);
+  const countUpRef = useRef<number | null>(null);
+
+  // Progress bar animation (0-2.5s)
+  useEffect(() => {
+    if (allCovered) return;
+    const start = performance.now();
+    const duration = 2500;
+    const animate = (now: number) => {
+      const elapsed = now - start;
+      const pct = Math.min(elapsed / duration, 1);
+      setProgress(pct);
+      if (pct < 1) {
+        progressRef.current = requestAnimationFrame(animate);
+      }
+    };
+    progressRef.current = requestAnimationFrame(animate);
+    return () => {
+      if (progressRef.current) cancelAnimationFrame(progressRef.current);
+    };
+  }, [allCovered]);
+
+  // Phase transition: calculating -> revealed
+  useEffect(() => {
+    if (allCovered) return;
+    const t1 = setTimeout(() => setFadeOut(true), 2300);
+    const t2 = setTimeout(() => {
+      setPhase("revealed");
+      requestAnimationFrame(() => setFadeIn(true));
+    }, 2500);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [allCovered]);
+
+  // Count-up animation
+  useEffect(() => {
+    if (phase !== "revealed" || allCovered) return;
+    const start = performance.now();
+    const duration = 1000;
+    const animate = (now: number) => {
+      const elapsed = now - start;
+      const pct = Math.min(elapsed / duration, 1);
+      // Ease-out cubic
+      const eased = 1 - Math.pow(1 - pct, 3);
+      setDisplayAmount(Math.round(eased * totalExposure));
+      if (pct < 1) {
+        countUpRef.current = requestAnimationFrame(animate);
+      }
+    };
+    countUpRef.current = requestAnimationFrame(animate);
+    return () => {
+      if (countUpRef.current) cancelAnimationFrame(countUpRef.current);
+    };
+  }, [phase, allCovered, totalExposure]);
+
+  // Subtext fade-in after count-up
+  useEffect(() => {
+    if (phase !== "revealed" || allCovered) return;
+    const t = setTimeout(() => setShowSubtext(true), 900);
+    return () => clearTimeout(t);
+  }, [phase, allCovered]);
+
+  // Staggered card reveal
+  useEffect(() => {
+    if (phase !== "revealed" || allCovered) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    risks.forEach((_, i) => {
+      timers.push(setTimeout(() => setRevealedCards((n) => n + 1), 1000 + i * 200));
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [phase, allCovered, risks.length]);
+
+  // Calculating phase
+  if (phase === "calculating" && !allCovered) {
+    return (
+      <div
+        className="w-full max-w-lg mx-auto flex flex-col items-center justify-center"
+        style={{
+          minHeight: "50vh",
+          opacity: fadeOut ? 0 : 1,
+          transition: "opacity 0.3s ease-out",
+        }}
+      >
+        {/* Pulsing ring */}
+        <div className="relative mb-8">
+          <div
+            className="h-20 w-20 rounded-full"
+            style={{
+              border: `3px solid ${alpha(colors.accent, 0.25)}`,
+            }}
+          />
+          <div
+            className="absolute inset-0 h-20 w-20 rounded-full"
+            style={{
+              border: `3px solid ${colors.accent}`,
+              borderTopColor: "transparent",
+              borderRightColor: "transparent",
+              animation: "spin 1.2s linear infinite",
+            }}
+          />
+          <div
+            className="absolute inset-0 flex items-center justify-center"
+          >
+            <div
+              className="h-3 w-3 rounded-full"
+              style={{
+                backgroundColor: colors.accent,
+                animation: "pulse 1.5s ease-in-out infinite",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Text */}
+        <p
+          className="text-base font-semibold mb-6"
+          style={{ color: colors.text }}
+        >
+          Analizando tus respuestas...
+        </p>
+
+        {/* Progress bar */}
+        <div
+          className="w-48 h-1 rounded-full overflow-hidden"
+          style={{ backgroundColor: alpha(colors.accent, 0.12) }}
+        >
+          <div
+            className="h-full rounded-full"
+            style={{
+              width: `${progress * 100}%`,
+              backgroundColor: colors.accent,
+              transition: "width 0.05s linear",
+            }}
+          />
+        </div>
+
+        {/* Keyframes */}
+        <style jsx>{`
+          @keyframes spin {
+            to { transform: rotate(360deg); }
+          }
+          @keyframes pulse {
+            0%, 100% { opacity: 0.4; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.5); }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
   return (
-    <div className="w-full max-w-lg mx-auto">
+    <div
+      className="w-full max-w-lg mx-auto"
+      style={{
+        opacity: allCovered ? 1 : fadeIn ? 1 : 0,
+        transition: "opacity 0.4s ease-in",
+      }}
+    >
       {/* Header */}
       <div className="mb-8 text-center">
         {allCovered ? (
@@ -75,15 +241,25 @@ export default function PersonaRiesgosPage() {
         ) : (
           <>
             <h1 className="text-4xl font-bold" style={{ color: colors.risk }}>
-              {formatCurrency(totalExposure)}
+              {formatCurrency(displayAmount)}
             </h1>
             <p
               className="text-lg font-semibold mt-1"
-              style={{ color: colors.risk }}
+              style={{
+                color: colors.risk,
+                opacity: showSubtext ? 1 : 0,
+                transition: "opacity 0.4s ease-in",
+              }}
             >
               en riesgo
             </p>
-            <p className="text-sm text-muted-foreground mt-2">
+            <p
+              className="text-sm text-muted-foreground mt-2"
+              style={{
+                opacity: showSubtext ? 1 : 0,
+                transition: "opacity 0.4s ease-in 0.15s",
+              }}
+            >
               Esto es lo que podrías tener que pagar de tu bolsillo si algo pasa
             </p>
           </>
@@ -93,16 +269,22 @@ export default function PersonaRiesgosPage() {
       {/* Risk cards */}
       {!allCovered && (
         <div className="space-y-3 mb-8">
-          {risks.map((q) => {
+          {risks.map((q, i) => {
             const Icon = iconMap[q.icon] || ShieldAlert;
             const copy =
               hasKids && q.riskCopyWithKids ? q.riskCopyWithKids : q.riskCopy;
+            const visible = i < revealedCards;
 
             return (
               <div
                 key={q.id}
                 className="rounded-xl border bg-card p-4"
-                style={{ borderColor: alpha(colors.risk, 0.15) }}
+                style={{
+                  borderColor: alpha(colors.risk, 0.15),
+                  opacity: visible ? 1 : 0,
+                  transform: visible ? "translateY(0)" : "translateY(12px)",
+                  transition: "opacity 0.35s ease-out, transform 0.35s ease-out",
+                }}
               >
                 <div className="flex items-start gap-4">
                   {/* Icon */}
