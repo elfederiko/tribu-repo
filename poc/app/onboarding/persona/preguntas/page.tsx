@@ -21,7 +21,7 @@ import {
   encodeState,
   decodeState,
 } from "@/lib/onboarding-data";
-import { colors, alpha } from "@/lib/theme";
+import { colors, alpha, gradients, shadows } from "@/lib/theme";
 
 const iconMap: Record<string, LucideIcon> = {
   baby: Baby,
@@ -31,6 +31,17 @@ const iconMap: Record<string, LucideIcon> = {
   "heart-pulse": HeartPulse,
   "shield-alert": ShieldAlert,
   plane: Plane,
+};
+
+/** Custom button labels per question id */
+const buttonLabels: Record<string, { yes: string; no: string }> = {
+  hijos: { yes: "Sí", no: "No" },
+  auto: { yes: "Sí, tengo", no: "No tengo" },
+  propiedad: { yes: "Sí, tengo", no: "No tengo" },
+  salud: { yes: "Sí, tengo", no: "No tengo" },
+  vida: { yes: "Sí, tengo", no: "No tengo" },
+  rc: { yes: "Sí, tengo", no: "No tengo" },
+  viaje: { yes: "Sí, viajo", no: "No viajo" },
 };
 
 export default function PersonaPreguntasPage() {
@@ -45,7 +56,9 @@ export default function PersonaPreguntasPage() {
   const question = personaQuestions[currentIndex];
   const Icon = iconMap[question.icon] || ShieldAlert;
   const progress = ((currentIndex + 1) / total) * 100;
-  const isHijos = question.id === "hijos";
+
+  const labels = buttonLabels[question.id] || { yes: "Sí, tengo", no: "No tengo" };
+  const showIcons = question.id !== "hijos";
 
   function handleAnswer(value: boolean) {
     const next = { ...answers, [question.id]: value };
@@ -89,105 +102,124 @@ export default function PersonaPreguntasPage() {
         </div>
       </div>
 
-      {/* Question */}
-      <div className="flex flex-col items-center text-center">
+      {/* Card container */}
+      <div
+        key={question.id}
+        className="rounded-2xl border bg-card p-8 shadow-sm"
+        style={{
+          borderColor: alpha(colors.border, 0.6),
+          animation: "fadeSlideIn 0.35s ease-out both",
+        }}
+      >
+        {/* Gradient background card behind question */}
         <div
-          className="flex h-20 w-20 items-center justify-center rounded-2xl mb-6"
-          style={{ backgroundColor: alpha(colors.accent, 0.1) }}
+          className="rounded-3xl p-6 mb-6 flex flex-col items-center"
+          style={{
+            background: `linear-gradient(135deg, ${alpha(colors.accent, 0.04)} 0%, ${alpha(colors.cta, 0.06)} 100%)`,
+          }}
         >
-          <Icon
-            className="h-10 w-10"
-            style={{ color: colors.accent }}
-            strokeWidth={1.5}
-          />
+          {/* Icon area with layered circles + decorative ring */}
+          <div className="relative flex items-center justify-center mb-4">
+            {/* Decorative ring */}
+            <div
+              className="absolute h-32 w-32 rounded-full"
+              style={{
+                border: `1.5px dashed ${alpha(colors.accent, 0.12)}`,
+              }}
+            />
+            {/* Outer circle */}
+            <div
+              className="absolute h-28 w-28 rounded-full"
+              style={{ backgroundColor: alpha(colors.accent, 0.05) }}
+            />
+            {/* Inner circle */}
+            <div
+              className="flex h-24 w-24 items-center justify-center rounded-full"
+              style={{ backgroundColor: alpha(colors.accent, 0.1) }}
+            >
+              <Icon
+                className="h-11 w-11"
+                style={{ color: colors.accent }}
+                strokeWidth={1.5}
+              />
+            </div>
+          </div>
         </div>
 
-        <h1
-          className="text-2xl font-bold mb-2"
-          style={{ color: colors.text }}
-        >
-          {question.question}
-        </h1>
-        <p className="text-sm text-muted-foreground mb-10">
-          {question.subtitle}
-        </p>
+        {/* Question text */}
+        <div className="flex flex-col items-center text-center">
+          <h1
+            className="text-2xl font-bold mb-2"
+            style={{ color: colors.text }}
+          >
+            {question.question}
+          </h1>
+          <p className="text-sm text-muted-foreground mb-10">
+            {question.subtitle}
+          </p>
 
-        {/* Answer buttons */}
-        <div className="flex gap-4 w-full">
-          {isHijos ? (
-            <>
-              <button
-                onClick={() => handleAnswer(true)}
-                className={cn(
-                  "flex-1 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
-                  "hover:shadow-md"
-                )}
-                style={{
-                  borderColor: alpha(colors.safe, 0.3),
-                  color: colors.text,
-                }}
-              >
-                Sí
-              </button>
-              <button
-                onClick={() => handleAnswer(false)}
-                className={cn(
-                  "flex-1 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
-                  "hover:shadow-md"
-                )}
-                style={{
-                  borderColor: alpha(colors.border, 0.6),
-                  color: colors.text,
-                }}
-              >
-                No
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={() => handleAnswer(true)}
-                className={cn(
-                  "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
-                  "hover:shadow-md"
-                )}
-                style={{
-                  borderColor: alpha(colors.safe, 0.3),
-                  color: colors.text,
-                }}
-              >
+          {/* Answer buttons */}
+          <div className="flex gap-4 w-full">
+            <button
+              onClick={() => handleAnswer(true)}
+              className={cn(
+                "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
+                "hover:shadow-md"
+              )}
+              style={{
+                borderColor: alpha(colors.safe, 0.3),
+                color: colors.text,
+              }}
+            >
+              {showIcons && (
                 <Check className="h-4 w-4" style={{ color: colors.safe }} />
-                Sí, tengo
-              </button>
-              <button
-                onClick={() => handleAnswer(false)}
-                className={cn(
-                  "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
-                  "hover:shadow-md"
-                )}
-                style={{
-                  borderColor: alpha(colors.border, 0.6),
-                  color: colors.text,
-                }}
-              >
+              )}
+              {labels.yes}
+            </button>
+            <button
+              onClick={() => handleAnswer(false)}
+              className={cn(
+                "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
+                "hover:shadow-md"
+              )}
+              style={{
+                borderColor: alpha(colors.border, 0.6),
+                color: colors.text,
+              }}
+            >
+              {showIcons && (
                 <X className="h-4 w-4 text-muted-foreground" />
-                No tengo
-              </button>
-            </>
+              )}
+              {labels.no}
+            </button>
+          </div>
+
+          {/* Back button */}
+          {currentIndex > 0 && (
+            <button
+              onClick={handleBack}
+              className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Pregunta anterior
+            </button>
           )}
         </div>
-
-        {/* Back button */}
-        {currentIndex > 0 && (
-          <button
-            onClick={handleBack}
-            className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Pregunta anterior
-          </button>
-        )}
       </div>
+
+      {/* Transition keyframes */}
+      <style jsx>{`
+        @keyframes fadeSlideIn {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
     </div>
   );
 }

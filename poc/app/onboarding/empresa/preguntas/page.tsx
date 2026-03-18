@@ -166,49 +166,84 @@ export default function EmpresaPreguntasPage() {
           </div>
         </div>
 
-        <div className="flex flex-col items-center text-center mt-16">
-          <div
-            className="flex h-20 w-20 items-center justify-center rounded-2xl mb-6"
-            style={{ backgroundColor: alpha(colors.accent, 0.1) }}
-          >
-            <CategoryIcon
-              className="h-10 w-10"
-              style={{ color: colors.accent }}
-              strokeWidth={1.5}
-            />
-          </div>
+        <div
+          key={`intro-${current.category}`}
+          className="rounded-2xl border bg-card p-8 shadow-sm"
+          style={{
+            borderColor: alpha(colors.border, 0.6),
+            animation: "fadeSlideIn 0.35s ease-out both",
+          }}
+        >
+          <div className="flex flex-col items-center text-center mt-8">
+            {/* Icon area with layered circles + decorative ring */}
+            <div className="relative flex items-center justify-center mb-6">
+              <div
+                className="absolute h-32 w-32 rounded-full"
+                style={{
+                  border: `1.5px dashed ${alpha(colors.accent, 0.12)}`,
+                }}
+              />
+              <div
+                className="absolute h-28 w-28 rounded-full"
+                style={{ backgroundColor: alpha(colors.accent, 0.05) }}
+              />
+              <div
+                className="flex h-24 w-24 items-center justify-center rounded-full"
+                style={{ backgroundColor: alpha(colors.accent, 0.1) }}
+              >
+                <CategoryIcon
+                  className="h-11 w-11"
+                  style={{ color: colors.accent }}
+                  strokeWidth={1.5}
+                />
+              </div>
+            </div>
 
-          <h1
-            className="text-2xl font-bold mb-4"
-            style={{ color: colors.text }}
-          >
-            {categoryLabels[current.category].intro}
-          </h1>
-
-          <button
-            onClick={handleCategoryIntroContinue}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-8 py-3.5 text-sm font-semibold transition-all",
-              "hover:shadow-lg hover:shadow-cta/20"
-            )}
-            style={{
-              backgroundColor: colors.cta,
-              color: colors.primary,
-            }}
-          >
-            Continuar
-          </button>
-
-          {currentIndex > 0 && (
-            <button
-              onClick={handleBack}
-              className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            <h1
+              className="text-2xl font-bold mb-6"
+              style={{ color: colors.text }}
             >
-              <ArrowLeft className="h-4 w-4" />
-              Pregunta anterior
+              {categoryLabels[current.category].intro}
+            </h1>
+
+            <button
+              onClick={handleCategoryIntroContinue}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-xl px-8 py-3.5 text-sm font-semibold transition-all",
+                "hover:shadow-lg hover:shadow-cta/20"
+              )}
+              style={{
+                backgroundColor: colors.cta,
+                color: colors.primary,
+              }}
+            >
+              Continuar
             </button>
-          )}
+
+            {currentIndex > 0 && (
+              <button
+                onClick={handleBack}
+                className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Pregunta anterior
+              </button>
+            )}
+          </div>
         </div>
+
+        <style jsx>{`
+          @keyframes fadeSlideIn {
+            from {
+              opacity: 0;
+              transform: translateY(12px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+        `}</style>
       </div>
     );
   }
@@ -237,72 +272,117 @@ export default function EmpresaPreguntasPage() {
         </div>
       </div>
 
-      {/* Question */}
-      <div className="flex flex-col items-center text-center">
+      {/* Card container */}
+      <div
+        key={current.question.id}
+        className="rounded-2xl border bg-card p-8 shadow-sm"
+        style={{
+          borderColor: alpha(colors.border, 0.6),
+          animation: "fadeSlideIn 0.35s ease-out both",
+        }}
+      >
+        {/* Gradient background card behind question */}
         <div
-          className="flex h-20 w-20 items-center justify-center rounded-2xl mb-6"
-          style={{ backgroundColor: alpha(colors.accent, 0.1) }}
+          className="rounded-3xl p-6 mb-6 flex flex-col items-center"
+          style={{
+            background: `linear-gradient(135deg, ${alpha(colors.accent, 0.04)} 0%, ${alpha(colors.cta, 0.06)} 100%)`,
+          }}
         >
-          <Icon
-            className="h-10 w-10"
-            style={{ color: colors.accent }}
-            strokeWidth={1.5}
-          />
+          {/* Icon area with layered circles + decorative ring */}
+          <div className="relative flex items-center justify-center mb-4">
+            <div
+              className="absolute h-32 w-32 rounded-full"
+              style={{
+                border: `1.5px dashed ${alpha(colors.accent, 0.12)}`,
+              }}
+            />
+            <div
+              className="absolute h-28 w-28 rounded-full"
+              style={{ backgroundColor: alpha(colors.accent, 0.05) }}
+            />
+            <div
+              className="flex h-24 w-24 items-center justify-center rounded-full"
+              style={{ backgroundColor: alpha(colors.accent, 0.1) }}
+            >
+              <Icon
+                className="h-11 w-11"
+                style={{ color: colors.accent }}
+                strokeWidth={1.5}
+              />
+            </div>
+          </div>
         </div>
 
-        <h1
-          className="text-2xl font-bold mb-2"
-          style={{ color: colors.text }}
-        >
-          {current.question.question}
-        </h1>
-        <p className="text-sm text-muted-foreground mb-10">
-          {current.question.subtitle}
-        </p>
+        {/* Question text */}
+        <div className="flex flex-col items-center text-center">
+          <h1
+            className="text-2xl font-bold mb-2"
+            style={{ color: colors.text }}
+          >
+            {current.question.question}
+          </h1>
+          <p className="text-sm text-muted-foreground mb-10">
+            {current.question.subtitle}
+          </p>
 
-        {/* Answer buttons */}
-        <div className="flex gap-4 w-full">
-          <button
-            onClick={() => handleAnswer(true)}
-            className={cn(
-              "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
-              "hover:shadow-md"
-            )}
-            style={{
-              borderColor: alpha(colors.safe, 0.3),
-              color: colors.text,
-            }}
-          >
-            <Check className="h-4 w-4" style={{ color: colors.safe }} />
-            Sí, tengo
-          </button>
-          <button
-            onClick={() => handleAnswer(false)}
-            className={cn(
-              "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
-              "hover:shadow-md"
-            )}
-            style={{
-              borderColor: alpha(colors.border, 0.6),
-              color: colors.text,
-            }}
-          >
-            <X className="h-4 w-4 text-muted-foreground" />
-            No tengo
-          </button>
+          {/* Answer buttons */}
+          <div className="flex gap-4 w-full">
+            <button
+              onClick={() => handleAnswer(true)}
+              className={cn(
+                "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
+                "hover:shadow-md"
+              )}
+              style={{
+                borderColor: alpha(colors.safe, 0.3),
+                color: colors.text,
+              }}
+            >
+              <Check className="h-4 w-4" style={{ color: colors.safe }} />
+              Sí, tengo
+            </button>
+            <button
+              onClick={() => handleAnswer(false)}
+              className={cn(
+                "flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 px-6 py-4 text-sm font-semibold transition-all duration-200",
+                "hover:shadow-md"
+              )}
+              style={{
+                borderColor: alpha(colors.border, 0.6),
+                color: colors.text,
+              }}
+            >
+              <X className="h-4 w-4 text-muted-foreground" />
+              No tengo
+            </button>
+          </div>
+
+          {/* Back button */}
+          {currentIndex > 0 && (
+            <button
+              onClick={handleBack}
+              className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Pregunta anterior
+            </button>
+          )}
         </div>
-
-        {/* Back button */}
-        {currentIndex > 0 && (
-          <button
-            onClick={handleBack}
-            className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Pregunta anterior
-          </button>
-        )}
       </div>
+
+      {/* Transition keyframes */}
+      <style jsx>{`
+        @keyframes fadeSlideIn {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
     </div>
   );
 }
