@@ -1,8 +1,9 @@
 "use client";
 
 import { User, Building2, ArrowRight } from "lucide-react";
-import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { encodeState, decodeState } from "@/lib/onboarding-data";
 import { useState } from "react";
 
 const options = [
@@ -23,6 +24,9 @@ const options = [
 ];
 
 export default function OnboardingPerfilPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const state = decodeState(searchParams.get("s") || "");
   const [selected, setSelected] = useState<string | null>(null);
 
   return (
@@ -106,8 +110,16 @@ export default function OnboardingPerfilPage() {
           ))}
         </div>
 
-        <Link
-          href="/onboarding/preguntas"
+        <button
+          onClick={() => {
+            if (!selected) return;
+            const nextState = encodeState({ ...state, type: selected });
+            const path =
+              selected === "persona"
+                ? `/onboarding/persona/preguntas?s=${nextState}`
+                : `/onboarding/empresa/industria?s=${nextState}`;
+            router.push(path);
+          }}
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-8 py-3.5 text-sm font-semibold transition-all",
             selected
@@ -117,7 +129,7 @@ export default function OnboardingPerfilPage() {
         >
           Continuar
           <ArrowRight className="h-4 w-4" />
-        </Link>
+        </button>
       </div>
     </div>
   );
